@@ -5,188 +5,186 @@ type: rule
 enabled: true
 mode: [standard, creator]
 updated: 2026-11-16
-description: 云电脑（InstaBox）接入与开发流程规范（RULE-059）
+description: Cloud desktop (InstaBox) access and development workflow rules (RULE-059)
 applies_to:
   agents: ['all']
   phases: ['implementation', 'testing', 'deploy']
-  project_types: ['全部']
-  tech_stacks: ['全部']
+  project_types: ['all']
+  tech_stacks: ['all']
 ---
 
-# 云电脑（InstaBox）接入与开发流程规范
+# Cloud Desktop (InstaBox) Access and Development Workflow Rules
 
-> **本文件落实**: RULE-059（云电脑接入遵循 cloudbox-rules.md）
+> **This file implements**: RULE-059 (cloud desktop access follows cloudbox-rules.md)
 
-> **版本**: v1.0.0 | **更新**: 2026-11-16
-
----
-
-## 0. 适用边界
-
-本规则约束所有在 InstaBox（instabox.sh）云电脑上进行的开发、测试、部署、数据处理任务。适用于 `agent-browser`、`universal`、`t3`、`android`、`omarchy`、`ci` 等模板；不约束本地开发环境。
-
-核心前提（已实测）：你的云电脑 `rui`（4 vCPU / 8 GiB，Debian 13，Firecracker 微 VM）出口 IP 位于**美国俄勒冈州（AWS us-west-2）**，可直达 ChatGPT、GitHub 等海外服务；免费档 1 台机器、30 分钟空闲自动暂停、单次运行上限约 480 分钟、暂停/停止不收费。
+> **Version**: v1.0.0 | **Updated**: 2026-11-16
 
 ---
 
-## 1. 适合 / 不适合的任务（先判，再开机）
+## 0. Scope
 
-| 类型 | 适合在云电脑跑 | 不适合在云电脑跑 |
-|------|----------------|------------------|
-| AI 编码 Agent（Claude Code / Codex / OpenCode） | ✅ 预装，可长期挂云端执行 | |
-| 远程开发（拉代码、装依赖、跑单测、编译构建） | ✅ Node 22 / Go / Rust / Python / Java 21 全预装 | |
-| Web 前端开发 + 预览（端口发布 HTTPS URL） | ✅ `instabox port publish` 直接给外网 URL | |
-| 浏览器自动化（Playwright / Puppeteer / Selenium） | ✅ 预装 Chromium + Xfce 桌面 + VNC | |
-| 需要美国 IP 的网络任务（海外 API、地区差异测试） | ✅ 出口 IP 美国 | |
-| 临时/一次性算力（`instabox run` 用完即删） | ✅ 免费档 1 台，跑完删除 | |
-| 环境隔离实验（装不确定软件、跑陌生脚本） | ✅ 删机重建，不污染本地 | |
-| Windows 桌面软件 / Microsoft Store 应用 | | ❌ Linux 系统，无 Windows |
-| 3A 游戏 / 游戏直播 | | ❌ 无独立显卡，图形性能有限 |
-| WSL2 / Docker 嵌套虚拟化 / 安卓模拟器 | | ❌ 机器本身即 VM，不支持二次虚拟化 |
-| 24/7 常驻服务器 | | ❌ 免费档 30 分钟空闲自暂停，单次运有时长上限 |
-| 大模型训练 / 显卡密集型任务 | | ❌ 8 GiB 内存，免费档无 GPU |
-| 大文件长期存储 / 当网盘 | | ❌ 20 GiB 磁盘固定，免费档存储上限 200 GiB |
+This rule applies to all development, testing, deployment, and data processing tasks performed on cloud desktops via instabox.sh. It applies to templates such as `agent-browser`, `universal`, `t3`, `android`, `omarchy`, `ci`, etc.; it does not govern local development environments.
+
+> **Important**: All cloud environment facts — including machine names, hardware specifications, region/IP information, directory paths, account identifiers, and usage limits — must be documented in private project configuration files. They must never be hardcoded in shared public rules. The following section provides generic guidance only.
 
 ---
 
-## 2. 连接云电脑（标准流程）
+## 1. Suitable / Unsuitable Tasks (Assess Before Starting)
 
-### 2.1 前置：确认机器存在且可达
+| Type | Suitable for cloud desktop | Not suitable for cloud desktop |
+|------|---------------------------|-------------------------------|
+| AI Coding Agent (Claude Code / Codex / OpenCode) | ✅ Pre-installed, can run long-term on cloud | |
+| Remote development (clone code, install dependencies, run tests, build) | ✅ Node 22 / Go / Rust / Python / Java 21 typically available | |
+| Web frontend development + preview (port publishing with HTTPS URL) | ✅ `instabox port publish` provides public URL | |
+| Browser automation (Playwright / Puppeteer / Selenium) | ✅ Typically pre-installed with Chromium + desktop environment | |
+| Tasks requiring specific geographic IP (overseas API testing) | ✅ Depends on cloud desktop region | |
+| Temporary/one-time compute (`instabox run`, run then delete) | ✅ Available on free tier | |
+| Environment isolation experiments | ✅ Safe to rebuild if needed | |
+| Windows desktop software / Microsoft Store apps | | ❌ Linux-only system |
+| AAA games / game streaming | | ❌ No dedicated GPU, limited graphics |
+| WSL2 / Docker nested virtualization / Android emulators | | ❌ Machine is already a VM |
+| 24/7 always-on server | | ❌ Free tier auto-pauses after idle timeout |
+| Large model training / GPU-intensive tasks | | ❌ Limited memory, no GPU on free tier |
+| Long-term large file storage | | ❌ Fixed disk, not intended for persistent storage |
+
+---
+
+## 2. Connecting to the Cloud Desktop (Standard Process)
+
+### 2.1 Prerequisites: Verify Machine Exists and Is Reachable
 
 ```powershell
-# 在本地（有 instabox CLI 的机器上）执行
+# Execute from a machine with instabox CLI installed
 instabox whoami
 instabox ls
 ```
 
-预期看到名为 `rui` 的机器，`state` 为 `suspended` 或 `running`。
+Expect to see a machine listed with state `suspended` or `running`.
 
-### 2.2 唤醒 / 启动机器
-
-```powershell
-instabox wake rui        # 被自动暂停的机器唤醒（约几秒）
-# 或若机器是 stopped / suspended 且非你手动暂停：
-instabox resume rui
-instabox start rui
-```
-
-### 2.3 进入桌面（推荐）
-
-1. 打开 [dashboard.instabox.sh](https://dashboard.instabox.sh)
-2. 进入 `rui` 机器详情 → **Computer** 标签
-3. 点击屏幕即可接管鼠标键盘（约 1 分钟无操作后控制权归还机器）
-4. 在桌面 Chromium 里打开 `chatgpt.com`，登录账号即可
-
-### 2.4 进入终端（脚本 / API 调用）
+### 2.2 Wake / Start the Machine
 
 ```powershell
-instabox ssh rui                      # 交互式 shell
-instabox ssh rui -- uname -a          # 执行一条命令并返回
-instabox exec rui -- "curl -s https://api.ipify.org"   # 无需 SSH 客户端
+instabox wake INSTANCE_NAME    # Wake an auto-paused machine
+# Or if the machine is stopped/suspended and not manually paused:
+instabox resume INSTANCE_NAME
+instabox start INSTANCE_NAME
 ```
 
-### 2.5 端口转发 / 发布（给服务一个可访问的 URL）
+### 2.3 Access Desktop (Recommended)
+
+1. Open [dashboard.instabox.sh](https://dashboard.instabox.sh)
+2. Navigate to the machine details → **Computer** tab
+3. Click the screen to take control of mouse/keyboard
+4. Open required web services in the desktop browser
+
+### 2.4 Access Terminal (Scripting / API)
 
 ```powershell
-# 本地访问机器内服务（私密，仅你可见）
-instabox port-forward rui 5901        # 本地 5901 ↔ 机器 5901（VNC）
-
-# 给机器内 Web 服务一个公网 HTTPS URL（需先在机器内启动服务）
-instabox port publish rui 3000 --name "Web app"
+instabox ssh INSTANCE_NAME          # Interactive shell
+instabox ssh INSTANCE_NAME -- uname -a   # Execute a command
+instabox exec INSTANCE_NAME -- "curl -s https://api.ipify.org"  # No SSH client needed
 ```
 
-> **禁止**：不要 `instabox port publish rui 5901` 把 VNC 端口发布为公网 URL——等于把桌面裸奔到公网。
+### 2.5 Port Forwarding / Publishing
+
+```powershell
+# Access services on the machine privately
+instabox port-forward INSTANCE_NAME 5901    # Local 5901 ↔ Machine 5901
+
+# Publish a public HTTPS URL for a web service on the machine
+instabox port publish INSTANCE_NAME 3000 --name "Web app"
+```
+
+> **Security**: Do not publish VNC or remote desktop ports as public URLs — this exposes the desktop to the internet.
 
 ---
 
-## 3. 在云电脑上开发的标准流程
+## 3. Standard Development Process on the Cloud Desktop
 
-以下流程适用于在 `rui` 上进行代码开发、测试、提交：
-
-### 3.1 进入机器并准备工作区
+### 3.1 Access the Machine and Prepare Workspace
 
 ```bash
-# 在机器内（ssh 后执行）
-cd /data                    # 持久化盘，家目录 /data/home
+# Execute inside the machine (after SSH)
+cd /data                    # Persistent disk, home directory is /data/home
 mkdir -p /data/workspace
 cd /data/workspace
 ```
 
-### 3.2 拉取 / 推送代码
+### 3.2 Clone / Push Code
 
-优先使用机器内预装的 `gh`（GitHub CLI）或 `git`：
+Use the pre-installed `gh` (GitHub CLI) or `git`:
 
 ```bash
-git clone <仓库地址>        # 或 git pull / git fetch
-# 提交后推送（注意：机器内 git 需要你的 GitHub 凭据，建议用个人访问 token，不要硬编码密码）
-git push origin <分支>
+git clone REPO_URL          # or git pull / git fetch
+# After commits and pushes (machine git requires credentials, use personal access tokens, never hardcode passwords)
+git push origin BRANCH_NAME
 ```
 
-### 3.3 安装依赖与构建
+### 3.3 Install Dependencies and Build
 
 ```bash
-# 示例：Node.js 项目（Node 22 + npm/pnpm/yarn 均预装）
+# Example: Node.js project
 npm install
 npm run build
 npm run typecheck
 npm test
 ```
 
-### 3.4 预览前端（端口发布）
+### 3.4 Preview Frontend (Port Publishing)
 
 ```bash
-# 在机器内启动前端服务（监听 3000）
+# Start frontend service on the machine (listening on 3000)
 npm run dev -- --host 0.0.0.0 --port 3000
 
-# 在另一终端（本地）发布公网 URL
-instabox port publish rui 3000 --name "前端预览"
+# From another terminal (local), publish a public URL
+instabox port publish INSTANCE_NAME 3000 --name "Frontend Preview"
 ```
 
-### 3.5 提交与收尾
+### 3.5 Commit and Cleanup
 
-1. 所有代码变更必须通过 `typecheck` + 测试（与本地开发标准一致）
-2. commit 信息按共享规则 `rules/git-conventions.md` 编写，并带 `Agent: <工具>-<角色>` trailer（若由 AI 工具提交）
-3. `git push` 仅作代码备份，**不触发部署**；部署仍走项目各自的 `deploy/deploy.ps1`（或 `deploy/cloudflare/deploy.ps1`）
-
----
-
-## 4. 免费档限制与避坑
-
-| 限制 | 说明 | 应对 |
-|------|------|------|
-| 30 分钟空闲自动暂停 | 无操作 30 分钟机器自暂停 | `instabox wake rui` 恢复，进程与登录态保留 |
-| 单次运行上限约 480 分钟 | 运行满自暂停 | 同上，重新 `wake` / `resume` |
-| 1 台机器上限 | 免费档同一时间仅 1 台 | 不需要新机时 `rm` 旧机再建新机 |
-| 20 GiB 磁盘固定 | `/data` 持久，不可扩容 | 大文件传完处理后删除，不当长期存储 |
-| VNC 仅监听 127.0.0.1 | 桌面端口不向公网暴露 | 用 `instabox port-forward` 或 Dashboard Computer 标签访问 |
-| 不支持二次虚拟化 | 无 WSL2 / Docker 嵌套 / 安卓模拟器 | 需容器能力用机器内预装的 Docker（非嵌套） |
+1. All code changes must pass `typecheck` + tests (consistent with local development standards)
+2. Commit messages follow shared rules `rules/git-conventions.md`, with `Agent: TOOL-ROLE` trailer (if submitted by AI tools)
+3. `git push` is for code backup only; deployment still follows each project's `deploy/deploy.ps1`
 
 ---
 
-## 5. 安全与合规
+## 4. Free Tier Limits and Pitfalls to Avoid
 
-1. **不要硬编码密钥**：OpenAI Key、GitHub Token 等凭据不得写入代码，使用机器环境变量或 `.env`（`.gitignore` 排除）。
-2. **账号地区一致**：OpenAI ToS 要求账号地区与使用地一致；云电脑出口 IP 为美国，登录 ChatGPT 时若账号绑定为其他地区可能触发验证或风控，风险自行承担。
-3. **不跨境传输敏感数据**：不得在云电脑上处理含个人隐私、商业机密、受出口管制的数据，除非已完成合规评估。
-4. **及时暂停/停机**：不用时 `instabox suspend rui` 或 `instabox stop rui`，避免无意义运行消耗免费时长。
-
----
-
-## 6. Enforcement（门禁）
-
-| 检查点 | 执行方式 | 不通过后果 |
-|--------|----------|------------|
-| 开机前任务适配性 | 人工核对 §1 适合/不适合列表 | 不适合的任务不得在云电脑执行 |
-| 连接后桌面/终端可达 | `instabox exec rui -- curl chatgpt.com` 返回 HTTP 200 | 无法访问即不继续后续开发任务 |
-| 代码变更验证 | `npm run typecheck` + `npm test`（或项目等价命令） | 任一 FAIL 不声称完成 |
-| 提交规范 | commit 信息含 `Agent:` trailer（AI 工具提交时） | 缺失 trailer 视为归因缺失，人工补登 |
+| Limit | Description | Workaround |
+|-------|-------------|------------|
+| Auto-pause after idle timeout | Machine pauses after idle period | Use `instabox wake INSTANCE_NAME` to resume, processes and login state preserved |
+| Single-run duration limit | Machine pauses after max duration | Resume with `wake` / `resume` |
+| Single-machine limit (free tier) | Only one machine at a time | Delete old machine before creating a new one |
+| Fixed disk size | `/data` is persistent, cannot be expanded | Delete files after processing; do not use as long-term storage |
+| Desktop port listens on localhost only | Not exposed to public internet | Use `instabox port-forward` or Dashboard Computer tab to access |
+| No nested virtualization | No WSL2 / nested Docker / Android emulators | Use pre-installed Docker if container capability is needed |
 
 ---
 
-## 7. 相关引用
+## 5. Security and Compliance
 
-- InstaBox 官方文档：https://instabox.sh/docs（`/docs/llms.txt` 为完整索引）
-- CLI 参考：https://instabox.sh/docs/reference/cli.md
-- 桌面/端口：https://instabox.sh/docs/desktop.md、https://instabox.sh/docs/access/ports.md
-- 共享规则入口：`<RULES_ROOT>\AGENTS.md`
-- 项目部署纪律：各项目 `deploy/cloudflare/deploy.ps1` 或 `deploy/deploy.ps1`
+1. **Never hardcode secrets**: API keys, tokens, and credentials must not be written to code. Use machine environment variables or `.env` files (excluded via `.gitignore`).
+2. **Account-region consistency**: If your service terms require account region to match usage location, ensure your cloud desktop region is compatible. Misalignment may trigger verification or风控 — handle at your own risk.
+3. **No sensitive data transfer**: Do not process personal privacy, trade secrets, or export-controlled data on cloud desktops unless compliance review is completed.
+4. **Pause/stop when done**: Use `instabox suspend INSTANCE_NAME` or `instabox stop INSTANCE_NAME` when not in use to avoid wasting free tier minutes.
+
+---
+
+## 6. Enforcement (Checkpoints)
+
+| Checkpoint | How to Execute | Consequence of Failure |
+|------------|---------------|----------------------|
+| Task suitability before starting | Manual review against §1 suitable/unsuitable list | Unsuitable tasks must not run on cloud desktop |
+| Desktop/terminal accessibility after connecting | `instabox exec INSTANCE_NAME -- curl example.com` returns HTTP 200 | If unreachable, do not proceed with further development tasks |
+| Code change verification | `npm run typecheck` + `npm test` (or project equivalent) | Any FAIL means task is not considered complete |
+| Commit conventions | Commit message includes `Agent:` trailer (for AI tool submissions) | Missing trailer is considered missing attribution, requires manual logging |
+
+---
+
+## 7. Related References
+
+- InstaBox official docs: https://instabox.sh/docs (`/docs/llms.txt` is the full index)
+- CLI reference: https://instabox.sh/docs/reference/cli.md
+- Desktop / ports: https://instabox.sh/docs/desktop.md, https://instabox.sh/docs/access/ports.md
+- Shared rules entry: `AGENTS.md`
+- Project deployment discipline: Each project's `deploy/cloudflare/deploy.ps1` or `deploy/deploy.ps1`
