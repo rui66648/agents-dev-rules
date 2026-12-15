@@ -10,9 +10,9 @@
 > 版本 / RULE 编号 / 级别 的**唯一权威**是 `plugins/registry.yaml`；本表由生成器写入，勿手改。
 > 交叉引用不再在本表重复维护——以各规则正文与 `AGENTS.md` 入口路由为准（避免又一处需人肉对齐的分叉）。
 
-<!-- generated:rule-index begin -->
-<!-- 本区块由 scripts/rule-index-gen.py 生成：版本/RULE/级别取自 plugins/registry.yaml，
-     Agent/阶段/项目类型/技术栈取自各 rules/*.md 的 frontmatter。勿手改，改源后重跑生成器。 -->
+&lt;!-- generated:rule-index begin --&gt;
+&lt;!-- 本区块由 scripts/rule-index-gen.py 生成：版本/RULE/级别取自 plugins/registry.yaml，
+ Agent/阶段/项目类型/技术栈取自各 rules/*.md 的 frontmatter。勿手改，改源后重跑生成器。 --&gt;
 | 规则文件 | 版本 | RULE | 级别 | 适用 Agent | 适用阶段 | 适用项目类型 | 适用技术栈 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `rules/adlc-lifecycle.md` | v4.2.0 | RULE-041 | 建议 | architect, backend-developer, test-engineer | design, implementation, deploy | 全部 | 全部 |
@@ -46,6 +46,7 @@
 | `rules/dev-learning-loop.md` | v1.1.0 | RULE-057 | 建议 | 全部 Agent | 全程 | 全部 | 全部 |
 | `rules/system-baseline.md` | v1.0.0 | RULE-058 | 建议 | 全部 Agent | 全程 | 全部 | 全部 |
 | `rules/project-status.md` | v1.2.0 | — | 建议 | architect | 全程 | 全部 | 全部 |
+| `rules/repository-visibility.md` | v1.0.0 | — | 铁律 | 全部 Agent | 全程 | 全部 | 全部 |
 | `rules/root-directory-hygiene.md` | v2.1.0 | RULE-052 | 铁律 | 全部 Agent | build, verify, operations | 全部 | 全部 |
 | `rules/schema-as-code.md` | v4.0.1 | RULE-030, RULE-032, RULE-033 | 铁律 | architect, backend-developer, frontend-developer, ui-designer | design, implementation, review | 全部 | 全部 |
 | `rules/security-rules.md` | v1.1.2 | RULE-008, RULE-009, RULE-010, RULE-016 | 铁律 | security-auditor, backend-developer, frontend-developer | 全程 | 全部 | 全部 |
@@ -55,14 +56,14 @@
 | `rules/workflow-core.md` | v1.3.1 | — | 铁律 | architect | 全程 | 全部 | 全部 |
 | `rules/workflow-design.md` | v1.3.0 | — | 建议 | architect, frontend-developer, ui-designer | design | web, mobile, backend | 全部 |
 | `rules/workflow-html.md` | v1.1.0 | RULE-006 | 铁律 | docs-author | implementation | web | html, markdown |
-<!-- generated:rule-index end -->
+&lt;!-- generated:rule-index end --&gt;
 
-> 注：以下规则文件暂不存在，保留元数据供未来创建使用：
-> - `rules/architecture-python.md` (Python 架构规范)
-> - `rules/security-python.md` (Python 安全规范)
-> - `rules/security-android.md` (Android 安全规范)
-> - `rules/testing-python.md` (Python 测试规范)
-> - `rules/testing-android.md` (Android 测试规范)
+&gt; 注：以下规则文件暂不存在，保留元数据供未来创建使用：
+&gt; - `rules/architecture-python.md` (Python 架构规范)
+&gt; - `rules/security-python.md` (Python 安全规范)
+&gt; - `rules/security-android.md` (Android 安全规范)
+&gt; - `rules/testing-python.md` (Python 测试规范)
+&gt; - `rules/testing-android.md` (Android 测试规范)
 
 ---
 
@@ -75,7 +76,7 @@
 4. 更新 AGENTS.md 入口路由表
 
 ### 修改规则时
-1. 使用 `/rules-audit <规则文件>` 查看影响范围
+1. 使用 `/rules-audit &lt;规则文件&gt;` 查看影响范围
 2. 只改 `plugins/registry.yaml` 里的版本号，再跑 `python scripts/rule-index-gen.py`（会同步本索引与各规则 frontmatter 的 `version:` 行）
 3. 确认涉及的 agent 和 skill 是否需要同步更新
 
