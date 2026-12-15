@@ -93,6 +93,7 @@
 | 上下文管理（多会话/历史） | — | `rules/agent-context.md` |
 | **仓根洁净 / 目录结构判定（产物放哪、能不能落根）** | **`rules/directory-structure.md`（RULE-053，唯一真源）** | `rules/root-directory-hygiene.md`（RULE-052 第 1 层既有表述）、`tools/gen-tech-stack.mjs`（§3 结构树派生与漂移门禁） |
 | **修改共享规则 / 多仓并行（改规则前查跨仓冲突）** | **`rules/cross-project-conflicts.md`** | `/rules-audit`（影响面扫描）、`rules/directory-structure.md`（落点对账） |
+| **仓库开源/私有状态与公开发布边界** | **`rules/repository-visibility.md`** | 修改仓库可见性、向公共仓库同步内容、公开发布前必须读取 |
 
 ---
 
