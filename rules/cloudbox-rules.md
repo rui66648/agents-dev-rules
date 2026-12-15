@@ -33,19 +33,19 @@ This rule applies to all development, testing, deployment, and data processing t
 
 | Type | Suitable for cloud desktop | Not suitable for cloud desktop |
 |------|---------------------------|-------------------------------|
-| AI Coding Agent (Claude Code / Codex / OpenCode) | ✅ Pre-installed, can run long-term on cloud | |
-| Remote development (clone code, install dependencies, run tests, build) | ✅ Node 22 / Go / Rust / Python / Java 21 typically available | |
+| AI Coding Agent (Claude Code / Codex / OpenCode) | ✅ Suitable when the required agent runtime is installed and configured | |
+| Remote development (clone code, install dependencies, run tests, build) | ✅ Suitable after verifying and installing the project's required toolchain | |
 | Web frontend development + preview (port publishing with HTTPS URL) | ✅ `instabox port publish` provides public URL | |
-| Browser automation (Playwright / Puppeteer / Selenium) | ✅ Typically pre-installed with Chromium + desktop environment | |
-| Tasks requiring specific geographic IP (overseas API testing) | ✅ Depends on cloud desktop region | |
-| Temporary/one-time compute (`instabox run`, run then delete) | ✅ Available on free tier | |
+| Browser automation (Playwright / Puppeteer / Selenium) | ✅ Suitable when browser binaries and runtime dependencies are installed | |
+| Tasks requiring specific geographic IP (overseas API testing) | ✅ Only when the selected region and network egress are verified for the task | |
+| Temporary/one-time compute (`instabox run`, run then delete) | ✅ Subject to the provider's current plan and resource limits | |
 | Environment isolation experiments | ✅ Safe to rebuild if needed | |
-| Windows desktop software / Microsoft Store apps | | ❌ Linux-only system |
+| OS-specific desktop software | | ❌ Unsuitable when the required operating system or GUI is unavailable |
 | AAA games / game streaming | | ❌ No dedicated GPU, limited graphics |
-| WSL2 / Docker nested virtualization / Android emulators | | ❌ Machine is already a VM |
-| 24/7 always-on server | | ❌ Free tier auto-pauses after idle timeout |
-| Large model training / GPU-intensive tasks | | ❌ Limited memory, no GPU on free tier |
-| Long-term large file storage | | ❌ Fixed disk, not intended for persistent storage |
+| Nested virtualization / Android emulators | | ❌ Unsuitable unless the provider explicitly supports the required virtualization features |
+| 24/7 always-on server | | ❌ Unsuitable unless the selected plan explicitly guarantees continuous availability |
+| Large model training / GPU-intensive tasks | | ❌ Unsuitable unless required GPU and memory resources are verified |
+| Long-term large file storage | | ❌ Unsuitable unless storage durability, capacity, and backup guarantees are verified |
 
 ---
 
@@ -105,14 +105,15 @@ instabox port publish INSTANCE_NAME 3000 --name "Web app"
 
 ```bash
 # Execute inside the machine (after SSH)
-cd /data                    # Persistent disk, home directory is /data/home
-mkdir -p /data/workspace
-cd /data/workspace
+# Set WORKSPACE_DIR in private local configuration for this environment.
+: "${WORKSPACE_DIR:?Set WORKSPACE_DIR in the private environment configuration}"
+mkdir -p "$WORKSPACE_DIR"
+cd "$WORKSPACE_DIR"
 ```
 
 ### 3.2 Clone / Push Code
 
-Use the pre-installed `gh` (GitHub CLI) or `git`:
+Verify that `git` and, if needed, the GitHub CLI (`gh`) are installed and authenticated before use:
 
 ```bash
 git clone REPO_URL          # or git pull / git fetch
@@ -148,22 +149,22 @@ instabox port publish INSTANCE_NAME 3000 --name "Frontend Preview"
 
 ---
 
-## 4. Free Tier Limits and Pitfalls to Avoid
+## 4. Provider Limits and Environment-Specific Constraints
 
 | Limit | Description | Workaround |
 |-------|-------------|------------|
-| Auto-pause after idle timeout | Machine pauses after idle period | Use `instabox wake INSTANCE_NAME` to resume, processes and login state preserved |
-| Single-run duration limit | Machine pauses after max duration | Resume with `wake` / `resume` |
-| Single-machine limit (free tier) | Only one machine at a time | Delete old machine before creating a new one |
-| Fixed disk size | `/data` is persistent, cannot be expanded | Delete files after processing; do not use as long-term storage |
-| Desktop port listens on localhost only | Not exposed to public internet | Use `instabox port-forward` or Dashboard Computer tab to access |
-| No nested virtualization | No WSL2 / nested Docker / Android emulators | Use pre-installed Docker if container capability is needed |
+| Lifecycle / auto-pause | Behavior depends on provider, plan, and machine configuration | Read current provider documentation and verify the machine state before relying on persistence |
+| Runtime / session duration | Limits vary by plan and service | Check current plan limits; split work into resumable tasks where appropriate |
+| Concurrent machine count | Limits vary by account and plan | Check account quotas before creating or deleting resources |
+| Storage capacity and persistence | Capacity, durability, and expansion options vary | Keep durable project data in approved version control or storage; verify backup and retention |
+| Desktop and port exposure | Binding and public exposure depend on provider configuration | Verify listening address, authentication, TLS, and firewall policy before publishing |
+| Virtualization features | Nested virtualization support varies by provider | Verify support explicitly; do not assume nested Docker or emulators are available |
 
 ---
 
 ## 5. Security and Compliance
 
-1. **Never hardcode secrets**: API keys, tokens, and credentials must not be written to code. Use machine environment variables or `.env` files (excluded via `.gitignore`).
+1. **Never hardcode secrets**: API keys, tokens, and credentials must not be written to code. Use environment variables or private `.env` files excluded via `.gitignore`; keep machine-specific values in private configuration.
 2. **Account-region consistency**: If your service terms require account region to match usage location, ensure your cloud desktop region is compatible. Misalignment may trigger verification or风控 — handle at your own risk.
 3. **No sensitive data transfer**: Do not process personal privacy, trade secrets, or export-controlled data on cloud desktops unless compliance review is completed.
 4. **Pause/stop when done**: Use `instabox suspend INSTANCE_NAME` or `instabox stop INSTANCE_NAME` when not in use to avoid wasting free tier minutes.
