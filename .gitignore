@@ -20,8 +20,10 @@ htmlcov/
 # 本地环境与密钥（禁止提交）
 # ==============================================================================
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+*.local.yaml
+private/
 *.pem
 *.key
 *.p12
