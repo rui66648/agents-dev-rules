@@ -20,6 +20,8 @@
 | `scripts/agent_linter_checker.py` | Agent 生成代码 Linter 检查（以项目已配置的工具为准） | RULE-028 |
 | `scripts/plugin-manifest-backfill.py` | 批量补全插件清单字段（type/enabled/mode） | RULE-043 配套 |
 | `scripts/health-check.py` | 引用完整性 + 配置一致性检查 | — |
+| `public-data-audit.py`（hooks 顶层） | 公共仓库个人信息 / 内网信息审计：Git 跟踪文件、二进制跳过、占位符白名单、报告脱敏 | — |
+| `license-consistency-check.py`（hooks 顶层） | 仓库自身许可证声明一致性（LICENSE / README 徽章 / AGENTS 文件头统一 Apache-2.0；不扫第三方许可） | — |
 | `contract-diff.py`、`design-token-linter.js`（hooks 顶层） | 契约差异 / 设计令牌检查 | — |
 
 ## 项目级可选门禁（不再全局挂载）

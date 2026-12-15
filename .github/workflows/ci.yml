@@ -74,10 +74,33 @@ jobs:
           if [ "$FOUND" -ne 0 ]; then exit 1; fi
           echo "OK — 未检测到高危凭据"
 
+  # 公共数据与许可证审计：个人环境信息泄露 + 许可证声明一致性（V5.0 安全门禁）
+  public-security-gates:
+    name: 公共数据与许可证审计
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Public data audit self-test
+        run: python hooks/public-data-audit.py --selftest
+
+      - name: Public data audit
+        run: python hooks/public-data-audit.py
+
+      - name: License consistency self-test
+        run: python hooks/license-consistency-check.py --selftest
+
+      - name: License consistency
+        run: python hooks/license-consistency-check.py
+
   # 拉取请求合并门禁
   ci-block:
     name: 合并门禁
-    needs: [rules-gate, gate-selftest, secret-scan]
+    needs: [rules-gate, gate-selftest, secret-scan, public-security-gates]
     runs-on: ubuntu-latest
     if: always() && github.event_name == 'pull_request'
     steps:
@@ -85,7 +108,8 @@ jobs:
         run: |
           if [ "${{ needs.rules-gate.result }}" != "success" ] || \
              [ "${{ needs.gate-selftest.result }}" != "success" ] || \
-             [ "${{ needs.secret-scan.result }}" != "success" ]; then
+             [ "${{ needs.secret-scan.result }}" != "success" ] || \
+             [ "${{ needs.public-security-gates.result }}" != "success" ]; then
             echo "::error::合并门禁未通过"
             exit 1
           fi
