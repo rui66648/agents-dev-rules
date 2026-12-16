@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![CI](https://github.com/rui66648/agents-dev-rules/actions/workflows/ci.yml/badge.svg)](https://github.com/rui66648/agents-dev-rules/actions/workflows/ci.yml)
 [![rules](https://img.shields.io/badge/rules-40%20%E6%9D%A1-informational)](rules/)
-[![skills](https://img.shields.io/badge/skills-28%20%E4%B8%AA-informational)](skills/)
+[![skills](https://img.shields.io/badge/skills-29%20%E4%B8%AA-informational)](skills/)
 
 ---
 
@@ -25,7 +25,7 @@
 | 组成 | 位置 | 作用 |
 |------|------|------|
 | **规则** | [`rules/`](rules/) — 40 条 | 唯一的规则正文真源。每条带 frontmatter（版本 / 适用范围 / 强制级别） |
-| **技能** | [`skills/`](skills/) — 28 个 | 任务级 SOP。规则说「要做什么」，技能说「怎么做」 |
+| **技能** | [`skills/`](skills/) — 29 个 | 任务级 SOP。规则说「要做什么」，技能说「怎么做」 |
 | **门禁** | [`hooks/`](hooks/) | 确定性校验脚本。把规则变成能跑、会失败的检查，而非口头约定 |
 
 配套还有 [`commands/`](commands/)（斜杠命令）、[`agents/`](agents/)（子代理定义）、[`templates/`](templates/)（产物模板）、[`schemas/`](schemas/)（契约）、[`.github/workflows/`](.github/workflows/)（CI）。
@@ -93,7 +93,7 @@ python hooks/scripts/health-check.py        # 引用完整性 + 配置一致性
 agents-dev-rules/
 ├── AGENTS.md              # 入口路由 + 规则速查表（规则体系的根）
 ├── rules/                 # 规则正文真源（40 条）
-├── skills/                # 任务级 SOP（28 个）
+├── skills/                # 任务级 SOP（29 个）
 ├── commands/              # 斜杠命令定义
 ├── agents/                # 子代理定义
 ├── hooks/

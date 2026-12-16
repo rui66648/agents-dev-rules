@@ -1,6 +1,6 @@
 # AGENTS.md v4.22.0 - 个人开发者精简版
 
-> **版本**: v4.22.0 | **更新**: 2026-11-17 | **许可**: MIT
+> **版本**: v4.22.0 | **更新**: 2026-11-17 | **许可**: Apache-2.0
 > **变更说明（v4.22.0）**: **多 AI 协作任务跟踪（跨工具并发开发 · 文件即真源）**：① `collaboration` v1.6.0 新增 §2.6 跨 AI 任务台账（三纪律：开工先查台账 / 收工必写台账 / 一任务一 worktree；五段契约：frontmatter / 目标与验收 / 写范围 / 认领记录 / 进展日志 + 交接状态）；② §2 入口路由新增「多 AI 协作任务跟踪 / 多工具并发开发」场景；③ 配套 example-workspace 工作区级台账 `outputs/任务台账/`（README + INDEX 派生 + 任务模板 + 零依赖看板脚本 `tools/gen-task-board.mjs`，`--selftest` 正负自证 + `--check`）与经验库 `outputs/知识库/`（四类知识分层，仅收第四类经验/踩坑，与 RULE-057 `docs/learning/` 单仓笔记互补）；④ 各仓 AGENTS.md（ai/qms/eval）收工节拍加「更新工作区级任务台账」强制步。起因：工作区 5+ 个 AI 工具并发开发，任务状态散在私有会话互不可见（`ai/PROGRESS.md` 快照 / `.box-agent/task-registry` 私有格式），重复劳动与「AI 自称完成」风险。
 > **变更说明（v4.20.0）**: **行为层合规补强（起因：2026-11-14 违规根因分析——3 天 38 次门禁绕行、主检出 4 天失守、73 篇产物不落库、RULE-057 单侧断裂）**：① `branch-strategy` v1.2.0 新增 §0.1 主检出权与合并操作台（主检出默认停 main / 离开须归还；main 操作台专用 worktree 用完即删或 plumbing 合并留痕；`--no-checkout`+按需物化降摩擦；占用仲裁；豁免计量）；② `root-directory-hygiene` v2.1.0 新增 §3.1 门禁红处置协议（FAIL 后三选一处置且须在下一 commit 前完成；禁止 --no-verify 绕过结构类门禁；无主违规物由接手代理处置；同日同因豁免 ≥3 即缺陷信号）；③ `git-conventions` v1.2.0 新增 Agent 归属 trailer（所有提交含 merge 带 `Agent: <工具>-<角色>`，恢复多工具归因与授权链）；④ `collaboration` v1.5.0 §2.5 增任务级互斥（同 spec 并行实例 ≤1，派发前查在途）；⑤ `directory-structure` v1.6.0 修正 §7.1 命名自相矛盾（日期段改与分支规范一致 MMDD，历史全日期名视为合规存量）+ L3 表新增提交载体条款（落盘即须随收尾 commit 入库）；⑥ 两仓 AGENTS.md 收工节拍升四步（合回 main + push 必须成功 + 学习笔记与功能同 commit + worktree 清点/收工纪要）；⑦ 新增观察期门禁 `hooks/scripts/branch-hygiene-check.mjs`（主检出占用 / 豁免计数 / trailer / 工作面数，WARN-only，`--selftest` 自证，登记 gate-inventory not-integrated）+ gate-inventory 增观察期毕业规则（observe 条目默认 30 天评审期，禁止无限观察）。
 > **变更说明（v4.17.0）**: **生成任务查重 / Look Before You Write**（并入 RULE-053 §3.5，不新增 RULE 编号）：任何产出新文件的生成任务，动手前必须先检索同主题已有产物；命中即**就地修改或指针化**，检索为空才允许新建；带编号的受控文档一主题只允许一份正文真源，HTML / 图表是派生呈现层。配套观察期门禁 `hooks/scripts/duplicate-artifact-check.mjs`（WARN only，未挂硬拦截），并改造 `workflow-html` v1.1.0 / `workflow-design` v1.3.0 / `html-document-center` v1.1.0 / `docs-author` 输入契约。起因：example-workspace 重复审计发现同主题层层新建（`outputs/` 三份执行报告、两份评估文档），冻结仓与 worktree 副本按 §3.5 列为合法例外。
@@ -12,7 +12,7 @@
 
 | 组件 | 版本 | 最后更新 |
 |------|------|---------|
-| AGENTS.md | v4.21.0 | 2026-11-16 |
+| AGENTS.md | v4.22.0 | 2026-11-17 |
 | rules/ | v4.22.0 | 2026-11-17 |
 | components/manifest.json | v2.2.0 | 2026-08-30 |
 | skills/ | v3.6.0 | 2026-11-07 |
