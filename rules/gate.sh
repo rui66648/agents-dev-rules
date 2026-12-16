@@ -4,7 +4,7 @@
 #
 # 在提交 / 合并前运行，确定性强制以下铁律：
 #   1. 规则库一致性审计（scripts/rules-consistency-check.py）
-#      —— 含 7 项：速查表位置/编号唯一/索引双向/版本三方/悬空路径/License 交叉/选型 ADR
+#      —— 含 8 项：速查表位置/编号唯一/索引双向/版本三方/悬空路径/License 交叉/选型 ADR/存活性体检
 #   2. Schema-As-Code 契约校验（hooks/schema-validator.py）
 #   3. Schema 门禁（hooks/scripts/schema-gate.py）
 #   4. Agent 生成代码 Linter（hooks/scripts/agent_linter_checker.py --ci）
@@ -55,8 +55,8 @@ step() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 ok()   { printf '\033[1;32m  ✓ %s\033[0m\n' "$*"; }
 fail() { printf '\033[1;31m  ✗ %s\033[0m\n' "$*"; FAILED=1; }
 
-# 1. 规则库一致性审计（7 项，含 RULE-017/019 的选型 ADR 存在性）
-step "规则库一致性审计（位置/编号/索引/版本/悬空路径/License/选型 ADR）"
+# 1. 规则库一致性审计（8 项，含 RULE-017/019 的选型 ADR 存在性与规则存活度体检）
+step "规则库一致性审计（位置/编号/索引/版本/悬空路径/License/选型 ADR/存活性体检）"
 if $PY scripts/rules-consistency-check.py; then ok "rules-consistency"; else fail "rules-consistency"; fi
 
 # 2. Schema-As-Code 契约校验

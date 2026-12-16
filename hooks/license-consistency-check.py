@@ -3,10 +3,12 @@
 """
 license-consistency-check.py — 仓库自身许可证声明一致性检查（V5.0 安全门禁）
 
-统一目标：整个规则仓库自身统一使用 Apache-2.0。检查三个「第一方」声明位置：
+统一目标：整个规则仓库自身统一使用 Apache-2.0。检查五个「第一方」声明位置：
   - 根目录 LICENSE        ：Apache License 2.0 正文
   - README.md 许可证徽章   ：License-Apache 2.0
   - AGENTS.md 文件头       ：> **版本**: ... | **许可**: Apache-2.0
+  - CONTRIBUTING.md        ：贡献许可声明 [Apache-2.0](LICENSE)
+  - package.json           ：license 字段 Apache-2.0
 
 职责边界（与任务书一致）：
   - 只审计本仓库自身的许可证声明，不做全仓库扫描；
@@ -57,6 +59,8 @@ README_BADGE_RE = re.compile(
 )
 README_SECTION_RE = re.compile(r"^##\s*许可证[^\n]*\n(.*?)(?=^##\s|\Z)", re.M | re.S)
 AGENTS_LICENSE_FIELD_RE = re.compile(r"\*\*许可\*\*:\s*([^|>\n]+)")
+CONTRIBUTING_LICENSE_RE = re.compile(r"\[([A-Za-z0-9._\- ]+)\]\(LICENSE\)")
+PACKAGE_JSON_LICENSE_RE = re.compile(r"license\W\s*:\s*\W([A-Za-z0-9._+-]+)")
 
 
 @dataclass
@@ -141,11 +145,49 @@ def check_agents_header(root: Path) -> list[Finding]:
                      "未找到文件头『> **版本**: ... | **许可**: ...』行")]
 
 
+
+
+def check_contributing(root: Path) -> list[Finding]:
+    """CONTRIBUTING.md：贡献许可声明必须为 Apache-2.0（与 LICENSE 一致）。"""
+    path = root / "CONTRIBUTING.md"
+    if not path.is_file():
+        return [Finding("CONTRIBUTING.md", "contributing_missing", "缺少 CONTRIBUTING.md")]
+    text = _read_text(path)
+    m = CONTRIBUTING_LICENSE_RE.search(text)
+    if m is None:
+        return [Finding("CONTRIBUTING.md", "contributing_license_missing",
+                         "未找到贡献许可声明（期望 [Apache-2.0](LICENSE)）")]
+    value = m.group(1).strip()
+    if not is_apache_declaration(value):
+        return [Finding("CONTRIBUTING.md", "contributing_license_mismatch",
+                         "贡献许可声明为 " + value + "，期望 " + OWN_LICENSE_LABEL)]
+    return []
+
+
+def check_package_json(root: Path) -> list[Finding]:
+    """package.json：license 字段必须为 Apache-2.0。"""
+    path = root / "package.json"
+    if not path.is_file():
+        return [Finding("package.json", "package_json_missing", "缺少 package.json")]
+    text = _read_text(path)
+    m = PACKAGE_JSON_LICENSE_RE.search(text)
+    if m is None:
+        return [Finding("package.json", "package_json_license_missing",
+                         "package.json 缺少 license 字段（期望 " + OWN_LICENSE_LABEL + "）")]
+    value = m.group(1).strip()
+    if not is_apache_declaration(value):
+        return [Finding("package.json", "package_json_license_mismatch",
+                         "package.json license 为 " + value + "，期望 " + OWN_LICENSE_LABEL)]
+    return []
+
+
 def check_repo(root: Path) -> list[Finding]:
     findings: list[Finding] = []
     findings.extend(check_license_file(root))
     findings.extend(check_readme(root))
     findings.extend(check_agents_header(root))
+    findings.extend(check_contributing(root))
+    findings.extend(check_package_json(root))
     return findings
 
 
@@ -153,7 +195,7 @@ def render_report(findings: list[Finding], root: Path) -> str:
     lines = [
         "===== 许可证一致性检查（license-consistency-check v" + CHECK_VERSION + "） =====",
         "仓库根: " + str(root),
-        "检查项: LICENSE / README.md 许可证徽章 / AGENTS.md 文件头（仅第一方声明）",
+        "检查项: LICENSE / README.md 徽章 / AGENTS.md 文件头 / CONTRIBUTING.md / package.json（仅第一方声明）",
     ]
     if findings:
         lines.append("[FAIL] 发现 " + str(len(findings)) + " 项不一致：")
@@ -161,7 +203,7 @@ def render_report(findings: list[Finding], root: Path) -> str:
             lines.append("  " + f.render())
         lines.append("许可证一致性未通过：请将上述第一方声明统一为 " + OWN_LICENSE_LABEL + "。")
     else:
-        lines.append("许可证一致性通过：LICENSE / README / AGENTS 三处声明均为 " + OWN_LICENSE_LABEL + "。")
+        lines.append("许可证一致性通过：全部第一方声明（LICENSE / README / AGENTS / CONTRIBUTING / package.json）均为 " + OWN_LICENSE_LABEL + "。")
     return "\n".join(lines)
 
 
@@ -181,6 +223,10 @@ README_BADGE_MIT = ("# demo\n"
                     "[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)\n")
 README_NO_LICENSE = "# demo\n\n只写正文，没有任何许可证声明。\n"
 MIT_LICENSE_TEXT = "MIT License\n\nCopyright (c) 2026 demo\n"
+CONTRIBUTING_OK = "# 贡献指南\n\n提交即表示你同意你的贡献按 [Apache-2.0](LICENSE) 授权。\n"
+CONTRIBUTING_MIT = "# 贡献指南\n\n提交即表示你同意你的贡献按 [MIT](LICENSE) 授权。\n"
+PACKAGE_OK = '{\n  "name": "demo",\n  "license": "Apache-2.0"\n}\n'
+PACKAGE_MIT = '{\n  "name": "demo",\n  "license": "MIT"\n}\n'
 
 # 第三方文件示例：描述外部依赖许可，不视为第一方声明
 THIRD_PARTY_DOC = ("# 工具选型\n\n"
@@ -189,11 +235,15 @@ THIRD_PARTY_DOC = ("# 工具选型\n\n"
 
 
 def _write_repo(root: Path, license_text, readme_text: str,
-                agents_text: str, third_party: bool = True) -> None:
+                agents_text: str, third_party: bool = True,
+                contributing_text: str = CONTRIBUTING_OK,
+                package_text: str = PACKAGE_OK) -> None:
     if license_text is not None:
         (root / "LICENSE").write_text(license_text, encoding="utf-8")
     (root / "README.md").write_text(readme_text, encoding="utf-8")
     (root / "AGENTS.md").write_text(agents_text, encoding="utf-8")
+    (root / "CONTRIBUTING.md").write_text(contributing_text, encoding="utf-8")
+    (root / "package.json").write_text(package_text, encoding="utf-8")
     if third_party:
         docs = root / "docs" / "guides"
         docs.mkdir(parents=True)
@@ -205,7 +255,7 @@ def run_selftest() -> int:
     print("===== license-consistency-check --selftest（v" + CHECK_VERSION + "） =====")
 
     cases = [
-        ("一致样例（Apache-2.0 三处 + 第三方 MIT 表）", True, "",
+        ("一致样例（Apache-2.0 五处 + 第三方 MIT 表）", True, "",
          dict(license_text=APACHE_LICENSE_TEXT, readme_text=README_BADGE_OK,
               agents_text=AGENTS_HEADER_OK, third_party=True)),
         ("AGENTS.md 文件头为 MIT", False, "agents_header_license_mismatch",
@@ -223,6 +273,14 @@ def run_selftest() -> int:
         ("README 无任何许可证声明", False, "readme_license_missing",
          dict(license_text=APACHE_LICENSE_TEXT, readme_text=README_NO_LICENSE,
               agents_text=AGENTS_HEADER_OK, third_party=False)),
+        ("CONTRIBUTING 贡献许可为 MIT", False, "contributing_license_mismatch",
+         dict(license_text=APACHE_LICENSE_TEXT, readme_text=README_BADGE_OK,
+              agents_text=AGENTS_HEADER_OK, third_party=False,
+              contributing_text=CONTRIBUTING_MIT)),
+        ("package.json license 为 MIT", False, "package_json_license_mismatch",
+         dict(license_text=APACHE_LICENSE_TEXT, readme_text=README_BADGE_OK,
+              agents_text=AGENTS_HEADER_OK, third_party=False,
+              package_text=PACKAGE_MIT)),
     ]
 
     for name, expect_pass, expect_category, kwargs in cases:
@@ -231,7 +289,9 @@ def run_selftest() -> int:
             _write_repo(root, license_text=kwargs["license_text"],
                         readme_text=kwargs["readme_text"],
                         agents_text=kwargs["agents_text"],
-                        third_party=kwargs["third_party"])
+                        third_party=kwargs["third_party"],
+                        contributing_text=kwargs.get("contributing_text", CONTRIBUTING_OK),
+                        package_text=kwargs.get("package_text", PACKAGE_OK))
             findings = check_repo(root)
         if expect_pass:
             if findings:
